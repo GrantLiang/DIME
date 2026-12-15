@@ -165,9 +165,15 @@ impl<O: TextOps> TableDictionaryEngine<O> {
         while let Some(r) = s.find_phrase_for_wildcard() {
             let mut dupped = false;
             for phrase in r.phrases {
-                if existing.iter().any(|e| self.ops.eq(e, &phrase))
-                    || out.iter().any(|it| self.ops.eq(&it.item, &phrase))
-                {
+                if existing.iter().any(|e| self.ops.eq(e, &phrase)) {
+                    dupped = true;
+                } else if let Some(kept) = out.iter_mut().find(|it| self.ops.eq(&it.item, &phrase)) {
+                    // The kept item takes the character's shortest code, so a
+                    // character listed under a longer code first (大易 `rooo` 區
+                    // before `roo` 區) still counts as an exact match.
+                    if r.find_key.len() < kept.find_key.len() {
+                        kept.find_key = r.find_key.clone();
+                    }
                     dupped = true;
                 }
                 if dupped {
@@ -379,6 +385,18 @@ mod tests {
         let e = engine(CIN, DictionaryType::Cin);
         let r = e.collect_word_for_wildcard::<crate::text::SimpleTextOps>(&w("a*"), None);
         assert_eq!(items(&r), ["中", "央", "文"]);
+    }
+
+    #[test]
+    fn wildcard_dedupe_keeps_shortest_code() {
+        // 大易 lists `rooo` 區 before `roo` 區: the kept 區 takes the shorter code
+        // in place; a longer later code does not replace a shorter one.
+        let src = "%chardef begin\nroo.\t甌\nrooo\t區\nroo\t區\nroox\t甌\n%chardef end\n";
+        let e = engine(src, DictionaryType::Cin);
+        let r = e.collect_word_for_wildcard::<crate::text::SimpleTextOps>(&w("roo*"), None);
+        assert_eq!(items(&r), ["甌", "區"]);
+        assert_eq!(r[0].find_key, w("roo."));
+        assert_eq!(r[1].find_key, w("roo"));
     }
 
     #[test]

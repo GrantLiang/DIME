@@ -344,6 +344,23 @@ namespace DIMEUnitTests
             plain.appDataFiles[0].second = cin;
             CheckGolden(L"dayi_auto_compose_exact_first", plain, L"e Space e f Space");
         }
+        // A character listed under a longer code before its exact code (ee 山 before
+        // e 山, like 大易 rooo 區 before roo 區, after roo. 甌): the search keeps the
+        // character's shortest code, so it still counts as the exact match and comes
+        // first instead of the earlier-listed ef 地.
+        TEST_METHOD(Dayi_SentenceAutoComposeShortestCode)
+        {
+            KeyFlowOptions o = SentenceOptions({ L"AutoCompose = 1", L"DayiSelkeyMode = 2" });
+            std::wstring cin = kDayiCin;
+            const std::wstring ef = L"ef\t\x5730\n";
+            const size_t at = cin.find(ef);
+            Assert::IsTrue(at != std::wstring::npos);
+            cin.erase(at, ef.size());
+            cin.insert(cin.find(L"e\t\x5C71\n", cin.find(L"%chardef begin")), ef + L"ee\t\x5C71\n");
+            for (auto& f : o.appDataFiles)
+                if (f.first == L"Dayi.cin") f.second = cin;
+            CheckGolden(L"dayi_sentence_auto_compose_shortest_code", o, L"e Space a Space Home Down Down Space Enter");
+        }
         TEST_METHOD(Dayi_SentenceArrowsWithReading)
         {
             CheckGolden(L"dayi_sentence_arrows_with_reading", SentenceOptions({}),
