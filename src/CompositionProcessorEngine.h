@@ -103,6 +103,8 @@ public:
 
 	void GetReadingString(_Inout_ CStringRange *pReadingString, _Inout_opt_ BOOL *pIsWildcardIncluded, _In_opt_ CStringRange *pKeyCode = nullptr);
     void GetCandidateList(_Inout_ CDIMEArray<CCandidateListItem> *pCandidateList, BOOL isIncrementalWordSearch, BOOL isWildcardSearch, BOOL isArrayPhraseEnding = FALSE);
+    // The candidates of `code` instead of the reading (the reading and its state are kept).
+    void GetCandidateListForCode(_Inout_ CDIMEArray<CCandidateListItem> *pCandidateList, _In_reads_(codeLen) const WCHAR* code, DWORD_PTR codeLen, BOOL isWildcardSearch);
     void GetCandidateStringInConverted(CStringRange &searchString, _In_ CDIMEArray<CCandidateListItem> *pCandidateList);
 
 	//reverse converion

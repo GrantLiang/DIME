@@ -194,6 +194,7 @@ size_t HostFetchedKey(void*, uint32_t, const uint16_t** out)
     return 1;
 }
 void HostColors(void*, int32_t) {}
+uint32_t HostFetchForCode(void*, const uint16_t*, size_t, int32_t) { return 0; }
 void HostUiShow(void* ctx, int32_t show)
 {
     dime_ui_presenter_cand_op(H(ctx)->presenter, 0, show, 0);
@@ -348,6 +349,7 @@ const DimeHostVtbl& Vtbl()
         HostFetchAssoc,
         HostReadingKey,
         HostNotifyEnd,
+        HostFetchForCode,
     };
     return v;
 }

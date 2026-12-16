@@ -202,6 +202,9 @@ pub trait Host {
     fn do_beep_on_candi(&self) -> bool;
     /// `GetCandidateList` into the host's list; returns the count.
     fn fetch_candidates(&mut self, incremental: bool, wildcard: bool, array_phrase_ending: bool) -> u32;
+    /// `fetch_candidates` (not incremental) for `code` instead of the reading;
+    /// the reading is left as it is.
+    fn fetch_candidates_for_code(&mut self, code: &[u16], wildcard: bool) -> u32;
     /// `_SetCandidateText` with the fetched list.
     fn set_candidate_text(&mut self);
     fn clear_candidate_list(&mut self);
@@ -799,27 +802,46 @@ pub fn sentence_select_candidate(h: &mut impl Host, selected: &[u16], explicit: 
     }
 
     let mut candidates: Vec<Vec<u16>> = Vec::new();
-    let mut index: i32 = -1;
-    if !h.is_candidate_with_wildcard() && !h.is_escape_input_leading() {
-        h.fetch_candidates(false, false, false);
-        for c in h.fetched_strings() {
-            if c.is_empty() {
-                continue;
-            }
-            if index < 0 && c.as_slice() == selected {
-                index = candidates.len() as i32;
-            }
+    let wildcard = h.is_candidate_with_wildcard();
+    if !h.is_escape_input_leading() {
+        h.fetch_candidates(false, wildcard, false);
+        candidates = h.fetched_strings().into_iter().filter(|c| !c.is_empty()).collect();
+    }
+    let mut index = candidates.iter().position(|c| c.as_slice() == selected);
+    let mut explicit = explicit;
+    if index.is_none() || wildcard {
+        // An incremental (prefix) or wildcard pick: Down re-selects among the
+        // reading's similar characters, its own matches and `<reading>?`
+        // (大易 `roo` picking 甌 `roo.` keeps 區 and the other `roo?`).
+        // A symbol keeps exactly what was chosen.
+        explicit = true;
+        let code = h.keystroke_code();
+        if !h.is_escape_input_leading() && !code.is_empty() && code.last() != Some(&WILDCARD_ALL) {
+            let mut one_more = code;
+            one_more.push(WILDCARD_ONE);
+            h.fetch_candidates_for_code(&one_more, true);
+            push_new_candidates(&mut candidates, h.fetched_strings());
+        }
+        index = candidates.iter().position(|c| c.as_slice() == selected);
+        if index.is_none() {
+            index = Some(candidates.len());
+            candidates.push(selected.to_vec());
+        }
+    }
+    let index = index.map_or(-1, |i| i as i32);
+    sentence_append(h, candidates, if explicit { index } else { -1 })
+}
+
+const WILDCARD_ONE: u16 = b'?' as u16;
+const WILDCARD_ALL: u16 = b'*' as u16;
+
+/// Append the non-empty strings of `fetched` not already in `candidates`.
+fn push_new_candidates(candidates: &mut Vec<Vec<u16>>, fetched: Vec<Vec<u16>>) {
+    for c in fetched {
+        if !c.is_empty() && !candidates.contains(&c) {
             candidates.push(c);
         }
     }
-    let mut explicit = explicit;
-    if index < 0 {
-        // Wildcard, symbol, or incremental (prefix) match: keep exactly what was chosen.
-        candidates = vec![selected.to_vec()];
-        index = 0;
-        explicit = true;
-    }
-    sentence_append(h, candidates, if explicit { index } else { -1 })
 }
 
 /// `_SentenceOpenCandidates`: Down shows the candidates of the character under the cursor.
@@ -1232,6 +1254,9 @@ mod tests {
         }
         fn fetch_candidates(&mut self, _incremental: bool, _wildcard: bool, _ending: bool) -> u32 {
             self.fetched
+        }
+        fn fetch_candidates_for_code(&mut self, _code: &[u16], _wildcard: bool) -> u32 {
+            0
         }
         fn set_candidate_text(&mut self) {
             self.calls.push("candidate_text".into());

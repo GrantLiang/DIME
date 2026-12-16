@@ -91,6 +91,7 @@ const DimeHostVtbl CRustSessionHost::s_vtbl = {
     FetchAssociated,
     ReadingForKey,
     NotifyEndLayout,
+    FetchCandidatesForCode,
 };
 
 CRustSessionHost::CRustSessionHost(_In_ CDIME* pDime, TfEditCookie ec, _In_ ITfContext* pContext)
@@ -418,6 +419,16 @@ uint32_t CRustSessionHost::FetchCandidates(void* ctx, int32_t incremental, int32
     CRustSessionHost* self = Self(ctx);
     self->_fetched.Clear();
     self->Engine()->GetCandidateList(&self->_fetched, incremental ? TRUE : FALSE, wildcard ? TRUE : FALSE, arrayPhraseEnding ? TRUE : FALSE);
+    return self->_fetched.Count();
+}
+
+// FetchCandidates for a code other than the reading (sentence re-selection).
+uint32_t CRustSessionHost::FetchCandidatesForCode(void* ctx, const uint16_t* code, size_t len, int32_t wildcard)
+{
+    CRustSessionHost* self = Self(ctx);
+    self->_fetched.Clear();
+    if (self->Engine())
+        self->Engine()->GetCandidateListForCode(&self->_fetched, (const WCHAR*)code, len, wildcard ? TRUE : FALSE);
     return self->_fetched.Count();
 }
 

@@ -361,6 +361,19 @@ namespace DIMEUnitTests
                 if (f.first == L"Dayi.cin") f.second = cin;
             CheckGolden(L"dayi_sentence_auto_compose_shortest_code", o, L"e Space a Space Home Down Down Space Enter");
         }
+        // A prefix pick from the incremental window (e -> ef 地) keeps the reading's
+        // similar characters, its own matches and e? (like 大易 roo picking 甌 roo.),
+        // so Down can still change it to 出.
+        TEST_METHOD(Dayi_SentenceAutoComposePrefixReselect)
+        {
+            CheckGolden(L"dayi_sentence_auto_compose_prefix_reselect", SentenceOptions({ L"AutoCompose = 1", L"DayiSelkeyMode = 2" }),
+                L"e Down Down Space Down Up Space Enter");
+        }
+        // A wildcard pick keeps the wildcard's candidates, so Down can change it.
+        TEST_METHOD(Dayi_SentenceWildcardReselect)
+        {
+            CheckGolden(L"dayi_sentence_wildcard_reselect", SentenceOptions({}), L"a Shift+8 Space Down Space Down Up Space Enter");
+        }
         TEST_METHOD(Dayi_SentenceArrowsWithReading)
         {
             CheckGolden(L"dayi_sentence_arrows_with_reading", SentenceOptions({}),

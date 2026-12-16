@@ -1,0 +1,10 @@
+# script: e Down Down Space Down Up Space Enter
+init -> passed text="" sel=0
+e -> eaten text="山" sel=1 comp="山" cand=incremental[*山 出 地]
+Down -> eaten text="山" sel=1 comp="山" cand=incremental[山 *出 地]
+Down -> eaten text="山" sel=1 comp="山" cand=incremental[山 出 *地]
+Space -> eaten text="地" sel=1 comp="地"
+Down -> eaten text="地" sel=1 comp="地" cand=original[山 出 *地]
+Up -> eaten text="地" sel=1 comp="地" cand=original[山 *出 地]
+Space -> eaten text="出" sel=1 comp="出"
+Enter -> eaten text="出" sel=1

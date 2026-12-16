@@ -583,6 +583,8 @@ typedef struct DimeHostVtbl {
     uint32_t (*fetch_associated)(void* ctx, uint16_t last_char);
     size_t (*reading_for_key)(void* ctx, const uint16_t* key, size_t len, const uint16_t** out);
     void (*notify_end_layout)(void* ctx);
+    /* fetch_candidates for `code` instead of the reading (sentence re-selection). */
+    uint32_t (*fetch_candidates_for_code)(void* ctx, const uint16_t* code, size_t len, int32_t wildcard);
 } DimeHostVtbl;
 
 /* IME state owned by Rust, kept by CDIME across edit sessions. */

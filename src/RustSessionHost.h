@@ -120,5 +120,6 @@ private:
     static uint32_t FetchAssociated(void* ctx, uint16_t lastChar);
     static size_t ReadingForKey(void* ctx, const uint16_t* key, size_t len, const uint16_t** out);
     static void NotifyEndLayout(void* ctx);
+    static uint32_t FetchCandidatesForCode(void* ctx, const uint16_t* code, size_t len, int32_t wildcard);
 };
 

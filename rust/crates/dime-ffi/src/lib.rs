@@ -1898,6 +1898,7 @@ pub struct DimeHostVtbl {
     pub fetch_associated: unsafe extern "C" fn(ctx: *mut c_void, last_char: u16) -> u32,
     pub reading_for_key: unsafe extern "C" fn(ctx: *mut c_void, key: *const u16, len: usize, out: *mut *const u16) -> usize,
     pub notify_end_layout: unsafe extern "C" fn(ctx: *mut c_void),
+    pub fetch_candidates_for_code: unsafe extern "C" fn(ctx: *mut c_void, code: *const u16, len: usize, wildcard: i32) -> u32,
 }
 
 /// IME state owned by Rust, kept by `CDIME` across edit sessions.
@@ -2162,6 +2163,9 @@ impl session::Host for FfiHost<'_> {
                 i32::from(array_phrase_ending),
             )
         }
+    }
+    fn fetch_candidates_for_code(&mut self, code: &[u16], wildcard: bool) -> u32 {
+        unsafe { (self.v.fetch_candidates_for_code)(self.ctx, code.as_ptr(), code.len(), i32::from(wildcard)) }
     }
     fn set_candidate_text(&mut self) {
         if self.presenter.is_null() {

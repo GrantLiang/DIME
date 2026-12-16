@@ -216,6 +216,30 @@ void CCompositionProcessorEngine::GetCandidateList(_Inout_ CDIMEArray<CCandidate
 
 //+---------------------------------------------------------------------------
 //
+// GetCandidateListForCode
+//
+// Sentence mode re-selection: the candidates of a code other than the reading
+// (`<reading>?`). The keystroke buffer, wildcard flag and window width are
+// restored, so the reading is untouched.
+//----------------------------------------------------------------------------
+
+void CCompositionProcessorEngine::GetCandidateListForCode(_Inout_ CDIMEArray<CCandidateListItem> *pCandidateList, _In_reads_(codeLen) const WCHAR* code, DWORD_PTR codeLen, BOOL isWildcardSearch)
+{
+	if (pCandidateList == nullptr || code == nullptr || codeLen == 0)
+		return;
+	std::wstring key(code, codeLen);
+	CStringRange savedBuffer = _keystrokeBuffer;
+	BOOL savedWildcard = _hasWildcardIncludedInKeystrokeBuffer;
+	UINT savedWidth = _candidateWndWidth;
+	_keystrokeBuffer.Set(key.c_str(), key.size());
+	_GetCandidateListRust(pCandidateList, FALSE, isWildcardSearch, FALSE);
+	_keystrokeBuffer = savedBuffer;
+	_hasWildcardIncludedInKeystrokeBuffer = savedWildcard;
+	_candidateWndWidth = savedWidth;
+}
+
+//+---------------------------------------------------------------------------
+//
 // _GetCandidateListRust
 //
 // dime_plan_candidate_search (rust/crates/dime-core/src/candgen.rs) decides
