@@ -78,7 +78,7 @@ DIME 是一套適用於 Windows 8/10/11 的輸入法框架，支援多種中文�
 1. 下載安裝檔
 
    <!-- RELEASE_DOWNLOAD_START -->
-   **最新穩定發行版本 DIME v.2.0.832（更新日期: 2026-12-16）**
+   **最新穩定發行版本 DIME v.2.0.832（更新日期: 2026-12-17）**
    <!-- RELEASE_DOWNLOAD_END -->
 
    [DIME-Universal.zip](https://github.com/jrywu/DIME/releases/latest/download/DIME-Universal.zip)
@@ -115,7 +115,7 @@ DIME 是一套適用於 Windows 8/10/11 的輸入法框架，支援多種中文�
 
 3. **（建議）驗證檔案完整性：**
 
-   **最新穩定發行版本 DIME v.2.0.832 SHA-256 CHECKSUM (更新日期: 2026-12-16):**
+   **最新穩定發行版本 DIME v.2.0.832 SHA-256 CHECKSUM (更新日期: 2026-12-17):**
    <!-- RELEASE_CHECKSUM_START -->    
     | 檔案 | SHA-256 CHECKSUM |
     |------|----------------|
