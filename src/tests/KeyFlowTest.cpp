@@ -369,6 +369,12 @@ namespace DIMEUnitTests
             CheckGolden(L"dayi_sentence_auto_compose_prefix_reselect", SentenceOptions({ L"AutoCompose = 1", L"DayiSelkeyMode = 2" }),
                 L"e Down Down Space Down Up Space Enter");
         }
+        // Down also offers `<reading>?` after the reading's own characters (e: 山 出,
+        // then ef 地); the conversion only chooses among the reading's own.
+        TEST_METHOD(Dayi_SentenceSimilarReselect)
+        {
+            CheckGolden(L"dayi_sentence_similar_reselect", SentenceOptions({}), L"e Space Down Down Down Space Left e Space Enter");
+        }
         // A wildcard pick keeps the wildcard's candidates, so Down can change it.
         TEST_METHOD(Dayi_SentenceWildcardReselect)
         {

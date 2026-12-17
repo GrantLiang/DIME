@@ -9,10 +9,10 @@ d -> eaten text="人言人言" sel=4 comp="人言人言"
 Space -> eaten text="人言信" sel=3 comp="人言信"
 Left -> eaten text="人言信" sel=2 comp="人言信"
 Left -> eaten text="人言信" sel=1 comp="人言信"
-Down -> eaten text="人言信" sel=1 comp="人言信" cand=original[*言 詞]
-2 -> eaten text="人言信" sel=1 comp="人言信" cand=original[*言 詞]
-Right -> eaten text="人言信" sel=1 comp="人言信" cand=original[*言 詞]
-Left -> eaten text="人言信" sel=1 comp="人言信" cand=original[*言 詞]
-Down -> eaten text="人言信" sel=1 comp="人言信" cand=original[言 *詞]
-Esc -> eaten text="人言信" sel=1 comp="人言信"
-Enter -> eaten text="人言信" sel=3
+Down -> eaten text="人言信" sel=1 comp="人言信" cand=original[*言 詞 這 諸]
+2 -> eaten text="人這信" sel=1 comp="人這信"
+Right -> eaten text="人這信" sel=2 comp="人這信"
+Left -> eaten text="人這信" sel=1 comp="人這信"
+Down -> eaten text="人這信" sel=1 comp="人這信" cand=original[言 詞 *這 諸]
+Esc -> eaten text="人這信" sel=1 comp="人這信"
+Enter -> eaten text="人這信" sel=3

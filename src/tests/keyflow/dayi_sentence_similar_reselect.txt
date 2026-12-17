@@ -1,0 +1,12 @@
+# script: e Space Down Down Down Space Left e Space Enter
+init -> passed text="" sel=0
+e -> eaten text="山" sel=1 comp="山"
+Space -> eaten text="山" sel=1 comp="山"
+Down -> eaten text="山" sel=1 comp="山" cand=original[*山 出 地]
+Down -> eaten text="山" sel=1 comp="山" cand=original[山 *出 地]
+Down -> eaten text="山" sel=1 comp="山" cand=original[山 出 *地]
+Space -> eaten text="地" sel=1 comp="地"
+Left -> eaten text="地" sel=0 comp="地"
+e -> eaten text="山地" sel=1 comp="山地"
+Space -> eaten text="山地" sel=1 comp="山地"
+Enter -> eaten text="山地" sel=2

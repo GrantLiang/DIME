@@ -2,7 +2,8 @@
 //! (`src/SentenceBuffer.*`).
 //!
 //! Each position is one character: the keys typed for it, its candidates in
-//! table order, the candidate the user pinned (if any) and the one the
+//! table order (the reading's own matches first, then similar characters
+//! only Down offers), the candidate the user pinned (if any) and the one the
 //! conversion chose.  The cursor sits between positions (0..=count).
 
 use crate::sentence::{convert_with_user, Lexicon, Position, UserModel};
@@ -16,6 +17,10 @@ pub struct SentencePosition {
     pub code: Vec<u16>,
     /// Never empty.
     pub candidates: Vec<Vec<u16>>,
+    /// How many leading candidates are the reading's own matches: the
+    /// conversion picks among these unless one of the rest is pinned.  The
+    /// rest (`<reading>?`) are only offered by Down.  0 means all of them.
+    pub own: usize,
     /// Candidate fixed by the user, or -1.
     pub pinned: i32,
     /// Candidate picked by the conversion.
@@ -70,6 +75,13 @@ impl SentenceBuffer {
     /// Insert a character at the cursor and move past it.  `pinned` outside
     /// the candidates means "not pinned".  False when there are no candidates.
     pub fn insert(&mut self, code: &[u16], candidates: Vec<Vec<u16>>, pinned: i32) -> bool {
+        let own = candidates.len();
+        self.insert_with_own(code, candidates, own, pinned)
+    }
+
+    /// `insert` where only the first `own` candidates are the reading's own
+    /// matches (see `SentencePosition::own`).
+    pub fn insert_with_own(&mut self, code: &[u16], candidates: Vec<Vec<u16>>, own: usize, pinned: i32) -> bool {
         if candidates.is_empty() {
             return false;
         }
@@ -80,6 +92,7 @@ impl SentenceBuffer {
         };
         let position = SentencePosition {
             code: code.to_vec(),
+            own: if own == 0 || own > candidates.len() { candidates.len() } else { own },
             candidates,
             pinned,
             chosen: if pinned >= 0 { pinned } else { 0 },
@@ -138,14 +151,19 @@ impl SentenceBuffer {
         true
     }
 
-    /// The positions as the conversion sees them.
+    /// The positions as the conversion sees them: an unpinned position
+    /// offers only its reading's own matches.
     fn views(&self) -> Vec<Position<'_>> {
         self.positions
             .iter()
-            .map(|p| Position {
-                code: &p.code,
-                candidates: p.candidates.iter().map(Vec::as_slice).collect(),
-                pinned: (p.pinned >= 0).then_some(p.pinned as usize),
+            .map(|p| {
+                let pinned = (p.pinned >= 0).then_some(p.pinned as usize);
+                let n = if pinned.is_some() || p.own == 0 { p.candidates.len() } else { p.own.min(p.candidates.len()) };
+                Position {
+                    code: &p.code,
+                    candidates: p.candidates[..n].iter().map(Vec::as_slice).collect(),
+                    pinned,
+                }
             })
             .collect()
     }
@@ -226,5 +244,25 @@ mod tests {
         assert!(b.remove_before_cursor());
         assert!(b.is_empty());
         assert!(!b.insert(&w("c"), vec![], 0));
+    }
+
+    #[test]
+    fn conversion_ignores_similar_characters_until_pinned() {
+        // 區 is the only match of its reading; 歐 (a `roo?` match) is far more
+        // frequent but only Down offers it.
+        let mut lexicon = Lexicon::new();
+        lexicon.add_char_freq(0x6B50, 100_000); // 歐
+        lexicon.add_char_freq(0x5340, 10); // 區
+        let mut b = SentenceBuffer::new();
+        assert!(b.insert_with_own(&w("roo"), vec![w("區"), w("歐")], 1, -1));
+        b.convert(Some(&lexicon), None);
+        assert_eq!(b.text(), w("區"));
+        assert_eq!(b.at(0).candidates.len(), 2);
+        assert!(b.pin(0, 1));
+        b.convert(Some(&lexicon), None);
+        assert_eq!(b.text(), w("歐"));
+        assert!(b.pin(0, -1));
+        b.convert(Some(&lexicon), None);
+        assert_eq!(b.text(), w("區"));
     }
 }

@@ -752,7 +752,9 @@ pub fn sentence_reset(h: &mut impl Host) {
 /// `_SentenceAppend`: add the character for the current reading at the cursor,
 /// re-convert and show the sentence.  The reading and any candidate window
 /// are cleared.
-pub fn sentence_append(h: &mut impl Host, candidates: Vec<Vec<u16>>, pinned: i32) -> HResult {
+/// Only the first `own` candidates are the reading's own matches; the rest
+/// are similar characters for Down (`SentencePosition::own`).
+pub fn sentence_append(h: &mut impl Host, candidates: Vec<Vec<u16>>, own: usize, pinned: i32) -> HResult {
     let code = h.keystroke_code();
     if !h.is_composing() {
         h.start_composition();
@@ -760,7 +762,7 @@ pub fn sentence_append(h: &mut impl Host, candidates: Vec<Vec<u16>>, pinned: i32
     h.delete_candidate_list(true); // purges the reading too
     h.state().sentence_edit_pos = -1;
 
-    if !h.state().sentence.insert(&code, candidates, pinned) {
+    if !h.state().sentence.insert_with_own(&code, candidates, own, pinned) {
         return sentence_render(h, &[]);
     }
     h.convert_sentence();
@@ -772,8 +774,24 @@ pub fn sentence_append(h: &mut impl Host, candidates: Vec<Vec<u16>>, pinned: i32
 
 /// `_SentenceAppendFromCandidateList` with the fetched list.
 pub fn sentence_append_fetched(h: &mut impl Host, pinned: i32) -> HResult {
-    let candidates: Vec<Vec<u16>> = h.fetched_strings().into_iter().filter(|c| !c.is_empty()).collect();
-    sentence_append(h, candidates, pinned)
+    let mut candidates: Vec<Vec<u16>> = h.fetched_strings().into_iter().filter(|c| !c.is_empty()).collect();
+    let own = candidates.len();
+    push_similar_candidates(h, &mut candidates);
+    sentence_append(h, candidates, own, pinned)
+}
+
+/// Add the reading's similar characters (`<reading>?`) after its own
+/// matches, so Down can change a character to one the incremental window
+/// showed while typing (大易 `roo` 區, the only match, also offers 甌 歐 鷗).
+fn push_similar_candidates(h: &mut impl Host, candidates: &mut Vec<Vec<u16>>) {
+    let code = h.keystroke_code();
+    if h.is_escape_input_leading() || code.is_empty() || code.last() == Some(&WILDCARD_ALL) {
+        return;
+    }
+    let mut one_more = code;
+    one_more.push(WILDCARD_ONE);
+    h.fetch_candidates_for_code(&one_more, true);
+    push_new_candidates(candidates, h.fetched_strings());
 }
 
 /// `_SentenceSelectCandidate`: a candidate was finalized from the window.
@@ -807,21 +825,16 @@ pub fn sentence_select_candidate(h: &mut impl Host, selected: &[u16], explicit: 
         h.fetch_candidates(false, wildcard, false);
         candidates = h.fetched_strings().into_iter().filter(|c| !c.is_empty()).collect();
     }
-    let mut index = candidates.iter().position(|c| c.as_slice() == selected);
+    // Down re-selects among the reading's own matches and `<reading>?`
+    // (大易 `roo` picking 甌 `roo.` keeps 區 and the other `roo?`).
+    let own = candidates.len();
+    push_similar_candidates(h, &mut candidates);
+    let mut index = candidates[..own].iter().position(|c| c.as_slice() == selected);
     let mut explicit = explicit;
     if index.is_none() || wildcard {
-        // An incremental (prefix) or wildcard pick: Down re-selects among the
-        // reading's similar characters, its own matches and `<reading>?`
-        // (大易 `roo` picking 甌 `roo.` keeps 區 and the other `roo?`).
-        // A symbol keeps exactly what was chosen.
+        // An incremental (prefix) or wildcard pick is pinned.  A symbol keeps
+        // exactly what was chosen.
         explicit = true;
-        let code = h.keystroke_code();
-        if !h.is_escape_input_leading() && !code.is_empty() && code.last() != Some(&WILDCARD_ALL) {
-            let mut one_more = code;
-            one_more.push(WILDCARD_ONE);
-            h.fetch_candidates_for_code(&one_more, true);
-            push_new_candidates(&mut candidates, h.fetched_strings());
-        }
         index = candidates.iter().position(|c| c.as_slice() == selected);
         if index.is_none() {
             index = Some(candidates.len());
@@ -829,7 +842,7 @@ pub fn sentence_select_candidate(h: &mut impl Host, selected: &[u16], explicit: 
         }
     }
     let index = index.map_or(-1, |i| i as i32);
-    sentence_append(h, candidates, if explicit { index } else { -1 })
+    sentence_append(h, candidates, own, if explicit { index } else { -1 })
 }
 
 const WILDCARD_ONE: u16 = b'?' as u16;

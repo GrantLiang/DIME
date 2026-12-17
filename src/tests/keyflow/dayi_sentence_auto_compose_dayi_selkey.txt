@@ -22,7 +22,7 @@ Back -> eaten text="人國理詞從人言" sel=7 comp="人國理詞從人言" ca
 e -> eaten text="人國理詞從人言山" sel=8 comp="人國理詞從人言山" cand=incremental[]
 Esc -> eaten text="人國理詞從" sel=5 comp="人國理詞從"
 Home -> eaten text="人國理詞從" sel=0 comp="人國理詞從"
-Down -> eaten text="人國理詞從" sel=0 comp="人國理詞從" cand=original[*人 入 八]
+Down -> eaten text="人國理詞從" sel=0 comp="人國理詞從" cand=original[*人 入 八 信 從]
 Space -> eaten text="人國理詞從" sel=0 comp="人國理詞從"
 End -> eaten text="人國理詞從" sel=5 comp="人國理詞從"
 c -> eaten text="人國理詞從金" sel=6 comp="人國理詞從金" cand=incremental[*金]
